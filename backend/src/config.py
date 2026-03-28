@@ -1,0 +1,99 @@
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+
+from dotenv import load_dotenv
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ENV_PATH = Path(__file__).resolve().parents[1] / ".env"
+load_dotenv(ENV_PATH, override=False)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+
+    database_url: str | None = Field(default=None, validation_alias="DATABASE_URL")
+    supabase_connection_string: str | None = Field(
+        default=None,
+        validation_alias="SUPABASE_CONNECTION_STRING",
+    )
+
+    livekit_url: str = Field(validation_alias="LIVEKIT_URL")
+    livekit_api_key: str = Field(validation_alias="LIVEKIT_API_KEY")
+    livekit_api_secret: str = Field(validation_alias="LIVEKIT_API_SECRET")
+
+    azure_openai_endpoint: str = Field(validation_alias="AZURE_OPENAI_ENDPOINT")
+    azure_openai_api_key: str = Field(validation_alias="AZURE_OPENAI_API_KEY")
+    openai_api_version: str = Field(
+        default="2024-10-01-preview",
+        validation_alias="OPENAI_API_VERSION",
+    )
+
+    azure_openai_stt_deployment: str = Field(
+        validation_alias="AZURE_OPENAI_STT_DEPLOYMENT",
+    )
+    azure_openai_llm_deployment: str = Field(
+        validation_alias="AZURE_OPENAI_LLM_DEPLOYMENT",
+    )
+    azure_openai_tts_deployment: str = Field(
+        validation_alias="AZURE_OPENAI_TTS_DEPLOYMENT",
+    )
+
+    placement_agent_voice: str = Field(
+        default="coral",
+        validation_alias="PLACEMENT_AGENT_VOICE",
+    )
+    placement_agent_idle_processes: int = Field(
+        default=1,
+        validation_alias="PLACEMENT_AGENT_IDLE_PROCESSES",
+    )
+    placement_agent_log_level: str = Field(
+        default="INFO",
+        validation_alias="PLACEMENT_AGENT_LOG_LEVEL",
+    )
+    placement_participant_wait_seconds: int = Field(
+        default=20,
+        validation_alias="PLACEMENT_PARTICIPANT_WAIT_SECONDS",
+    )
+    placement_report_temperature: float = Field(
+        default=0.2,
+        validation_alias="PLACEMENT_REPORT_TEMPERATURE",
+    )
+
+    @model_validator(mode="after")
+    def validate_database(self) -> "Settings":
+        if not self.database_url and not self.supabase_connection_string:
+            raise ValueError(
+                "DATABASE_URL or SUPABASE_CONNECTION_STRING must be provided.",
+            )
+        return self
+
+    @property
+    def database_dsn(self) -> str:
+        return self.database_url or self.supabase_connection_string or ""
+
+    @property
+    def azure_resource_endpoint(self) -> str:
+        endpoint = self.azure_openai_endpoint.rstrip("/")
+        if endpoint.endswith("/openai/v1"):
+            return endpoint[: -len("/openai/v1")]
+        return endpoint
+
+    @property
+    def azure_openai_base_url(self) -> str:
+        endpoint = self.azure_openai_endpoint.rstrip("/")
+        return f"{endpoint}/" if not endpoint.endswith("/") else endpoint
+
+    def configure_livekit_openai_env(self) -> None:
+        # LiveKit's Azure helpers expect the resource endpoint shape.
+        os.environ["AZURE_OPENAI_ENDPOINT"] = self.azure_resource_endpoint
+        os.environ["AZURE_OPENAI_API_KEY"] = self.azure_openai_api_key
+        os.environ["OPENAI_API_VERSION"] = self.openai_api_version
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
