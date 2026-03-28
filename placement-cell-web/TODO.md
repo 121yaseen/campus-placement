@@ -13,7 +13,7 @@
 - [x] Build student dashboard, aptitude catalog, timed attempts, report pages, and interview launcher
 - [x] Build college admin dashboard, student drill-down, interview review, invite flow, and test assignment flow
 - [x] Build platform admin dashboard, tenant management, CSV student import, and import status page
-- [x] Add `campus_interview` backend worker routing and local interview analysis persistence flow
+- [x] Add `campus_interview` agent worker routing and local interview analysis persistence flow
 - [x] Add README, `.env.example`, and initial Vitest coverage for shared helpers
 - [x] Add deeper Vitest coverage for route handlers, role guards, readiness effects, and RLS helpers
 - [x] Tune campus interview rubric analysis beyond the initial flat heuristic scorer
@@ -22,7 +22,7 @@
 
 ## Blocked By Environment
 - [ ] Run the full app against a real migrated local database and Clerk project
-- [ ] Verify the LiveKit to repo-local backend campus interview pipeline end to end in a live environment
+- [ ] Verify the LiveKit to repo-local agent campus interview pipeline end to end in a live environment
 
 Current blocker:
 - `DATABASE_URL` is not set in this shell, and the new app does not have a real `.env.local` with working Clerk + database credentials, so live migration and runtime verification cannot be completed from this session alone.

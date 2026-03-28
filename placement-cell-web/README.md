@@ -31,7 +31,7 @@ Standalone Next.js application for a B2B campus placement preparation platform. 
 - App: `placement-cell-web/`
 - Migrations: `database/migrations/`
 - Dev seed: `database/seeds/seed_placement_cell_dev.sql`
-- LiveKit worker: `backend/src/`
+- LiveKit worker: `agents/src/`
 - Migration tooling: `database/scripts/`
 
 ## Environment
@@ -54,7 +54,7 @@ Optional but recommended:
 - `NEXT_PUBLIC_POSTHOG_KEY`
 - `NEXT_PUBLIC_POSTHOG_HOST`
 
-The backend worker has its own env file under `backend/.env` and connects to the same database and LiveKit project as the app.
+The agent worker has its own env file under `agents/.env` and connects to the same database and LiveKit project as the app.
 
 ## Local setup
 
@@ -76,7 +76,7 @@ cd /Users/muhammedyaseen/Development/placement-tutor/placement-cell-web
 bun install
 bun run dev
 
-cd /Users/muhammedyaseen/Development/placement-tutor/backend
+cd /Users/muhammedyaseen/Development/placement-tutor/agents
 source ../.venv/bin/activate
 pip install -r requirements.txt
 python -m src.main

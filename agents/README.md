@@ -1,6 +1,6 @@
 # Placement LiveKit Worker
 
-Repo-local backend worker for `placement-tutor` interview sessions.
+Repo-local agent worker for `placement-tutor` interview sessions.
 
 ## What it does
 
@@ -16,12 +16,12 @@ Repo-local backend worker for `placement-tutor` interview sessions.
 cd /Users/muhammedyaseen/Development/placement-tutor
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -r agents/requirements.txt
 ```
 
 ## Configure
 
-Copy [`backend/.env.example`](/Users/muhammedyaseen/Development/placement-tutor/backend/.env.example) to `backend/.env` and fill in the required values.
+Copy [`agents/.env.example`](/Users/muhammedyaseen/Development/placement-tutor/agents/.env.example) to `agents/.env` and fill in the required values.
 
 The Azure OpenAI values expected by this worker are:
 
@@ -35,7 +35,7 @@ The Azure OpenAI values expected by this worker are:
 ## Run
 
 ```bash
-cd /Users/muhammedyaseen/Development/placement-tutor/backend
+cd /Users/muhammedyaseen/Development/placement-tutor/agents
 source ../.venv/bin/activate
 python -m src.main
 ```
