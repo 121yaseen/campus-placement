@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+#
+# db-migrate: Shell wrapper for the Python migration runner.
+#
+# Usage:
+#   ./database/scripts/db-migrate up              # Apply all pending
+#   ./database/scripts/db-migrate up --to VER     # Apply up to version
+#   ./database/scripts/db-migrate down 1          # Rollback 1 migration
+#   ./database/scripts/db-migrate status          # Show status
+#   ./database/scripts/db-migrate validate        # Check checksums
+#   ./database/scripts/db-migrate repair          # Fix checksums
+#   ./database/scripts/db-migrate baseline        # Mark all as applied
+#
+# Environment:
+#   DATABASE_URL or SUPABASE_CONNECTION_STRING     # Required
+#   MIGRATIONS_DIR                                 # Optional (default: database/migrations)
+#   MIGRATION_LOCK_TIMEOUT_MS                      # Optional (default: 5000)
+#   MIGRATION_STATEMENT_TIMEOUT_MS                 # Optional (default: 300000)
+#   MIGRATION_DANGEROUS_ALLOW                      # Optional (default: false)
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Try to activate a local venv if it exists and we're not already in one.
+if [ -z "${VIRTUAL_ENV:-}" ]; then
+    for candidate in \
+        "${SCRIPT_DIR}/../.venv/bin/activate" \
+        "${SCRIPT_DIR}/../../backend/.venv/bin/activate" \
+        "${SCRIPT_DIR}/../../.venv/bin/activate" \
+        "${SCRIPT_DIR}/../../venv/bin/activate"
+    do
+        if [ -f "$candidate" ]; then
+            # shellcheck source=/dev/null
+            source "$candidate"
+            break
+        fi
+    done
+fi
+
+# Check that python3 and psycopg2 are available
+if ! python3 -c "import psycopg2" 2>/dev/null; then
+    echo "Error: psycopg2 is not installed."
+    echo "Install it with: pip install -r database/requirements.txt"
+    echo "Or activate a repo-local venv before running migrations."
+    exit 1
+fi
+
+exec python3 "${SCRIPT_DIR}/db_migrate.py" "$@"

@@ -1,0 +1,17 @@
+.DS_Store
+.env
+.env.*
+!**/.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+.turbo/
+database/.venv/
+backend/.env
+backend/.venv/
