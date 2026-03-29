@@ -11,7 +11,7 @@ from livekit.agents import AgentSession, JobContext, JobProcess
 from livekit.plugins import openai, silero
 from livekit.plugins.turn_detector.english import EnglishModel
 
-from .agent import PlacementInterviewAgent
+from .agent import PlacementInterviewAgent, build_opening_message
 from .config import get_settings
 from .db import InterviewTurn, PlacementDatabase
 from .reporting import InterviewReportGenerator
@@ -180,6 +180,7 @@ async def entrypoint(ctx: JobContext) -> None:
             turn_detection=EnglishModel(),
         )
         agent = PlacementInterviewAgent(session_context)
+        opening_message = build_opening_message(session_context)
 
         session_closed = asyncio.Event()
 
@@ -221,8 +222,9 @@ async def entrypoint(ctx: JobContext) -> None:
             session_closed.set()
 
         await session.start(room=ctx.room, agent=agent)
-        await session.generate_reply(
-            instructions="Greet the candidate and begin the interview.",
+        await session.say(
+            opening_message,
+            allow_interruptions=False,
         )
         await session_closed.wait()
 

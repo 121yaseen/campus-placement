@@ -63,6 +63,23 @@ Scoring guide:
 """.strip()
 
 
+def build_opening_message(session_context: InterviewSessionContext) -> str:
+    candidate_name = session_context.student_name or "there"
+
+    if session_context.role_code == "english_assessment":
+        return (
+            f"Hello {candidate_name}. Welcome to your English level assessment. "
+            "I will guide you through a short spoken evaluation. "
+            "Let's begin with a simple introduction. Please tell me about yourself."
+        )
+
+    return (
+        f"Hello {candidate_name}. Welcome to your {session_context.role_title} mock interview. "
+        "I will ask you a few questions and follow-up questions along the way. "
+        "Let's start with a quick introduction. Please tell me about yourself and your background."
+    )
+
+
 class PlacementInterviewAgent(Agent):
     def __init__(self, session_context: InterviewSessionContext) -> None:
         super().__init__(instructions=build_interview_instructions(session_context))
