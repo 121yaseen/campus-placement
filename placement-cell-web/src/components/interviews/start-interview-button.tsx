@@ -48,7 +48,6 @@ export function StartInterviewButton({
       setError(
         caughtError instanceof Error ? caughtError.message : "Unexpected error",
       );
-    } finally {
       setLoading(false);
     }
   };

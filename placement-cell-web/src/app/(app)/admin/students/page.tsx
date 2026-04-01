@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormSubmitButton } from "@/components/ui/form-submit-button";
@@ -52,9 +53,9 @@ export default async function AdminStudentsPage() {
               {students.map((student) => (
                 <tr key={student.studentId} className="border-t border-[var(--line)]">
                   <td className="py-4">
-                    <a href={`/admin/students/${student.studentId}`} className="font-semibold hover:text-[var(--brand)]">
+                    <Link href={`/admin/students/${student.studentId}`} className="font-semibold hover:text-[var(--brand)]">
                       {student.fullName}
-                    </a>
+                    </Link>
                     <div className="text-[var(--ink-2)]">{student.rollNumber}</div>
                   </td>
                   <td className="py-4">{student.departmentName ?? "NA"}</td>

@@ -40,7 +40,6 @@ export function StartAptitudeButton({ testId }: StartAptitudeButtonProps) {
       setError(
         caughtError instanceof Error ? caughtError.message : "Unexpected error",
       );
-    } finally {
       setLoading(false);
     }
   };

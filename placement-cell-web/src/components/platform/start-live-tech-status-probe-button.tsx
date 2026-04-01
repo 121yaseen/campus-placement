@@ -58,7 +58,6 @@ export function StartLiveTechStatusProbeButton({
       setError(
         caughtError instanceof Error ? caughtError.message : "Unexpected error",
       );
-    } finally {
       setLoading(false);
     }
   };
