@@ -27,7 +27,7 @@ export default async function PlatformDashboardPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {data.recentEvents.map((event) => (
-            <div key={`${event.eventName}-${event.occurredAt}`} className="rounded-3xl border border-[var(--line)] bg-white/75 p-4">
+            <div key={event.eventId} className="rounded-3xl border border-[var(--line)] bg-white/75 p-4">
               <div className="font-semibold">{event.eventName}</div>
               <div className="text-sm text-[var(--ink-2)]">
                 {event.tenantName ?? "Platform"} • {new Date(event.occurredAt).toLocaleString()}

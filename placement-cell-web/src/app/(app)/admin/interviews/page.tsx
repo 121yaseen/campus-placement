@@ -26,16 +26,45 @@ export default async function AdminInterviewsPage() {
                 <div>
                   <div className="font-semibold">{session.fullName} • {session.roleTitle}</div>
                   <div className="text-sm text-[var(--ink-2)]">
-                    {session.status} • {session.analysisStatus}
+                    {session.status} • {session.analysisStatus} • {session.scoringStatus}
                   </div>
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--ink-2)]">
+                    {session.reviewStatus ? (
+                      <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                        Review: {session.reviewStatus.replace(/_/g, " ")}
+                      </span>
+                    ) : null}
+                    {session.engineVersion ? (
+                      <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                        {session.engineVersion}
+                      </span>
+                    ) : null}
+                    {session.speechLocale ? (
+                      <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                        {session.speechLocale}
+                      </span>
+                    ) : null}
+                  </div>
+                  {session.reviewReason ? (
+                    <div className="mt-2 text-xs text-[var(--ink-2)]">
+                      {session.reviewReason}
+                    </div>
+                  ) : null}
                 </div>
-                {session.reportId ? (
-                  <Link href={`/admin/reports/${session.reportId}`} className="font-semibold text-[var(--brand)]">
-                    Open report
-                  </Link>
-                ) : (
-                  <span className="text-sm text-[var(--ink-2)]">Processing</span>
-                )}
+                <div className="flex items-center gap-3">
+                  {session.reviewStatus === "needs_review" ? (
+                    <Badge>Needs review</Badge>
+                  ) : session.reviewStatus === "partial_evidence" ? (
+                    <Badge>Partial evidence</Badge>
+                  ) : null}
+                  {session.reportId ? (
+                    <Link href={`/admin/reports/${session.reportId}`} className="font-semibold text-[var(--brand)]">
+                      Open report
+                    </Link>
+                  ) : (
+                    <span className="text-sm text-[var(--ink-2)]">Processing</span>
+                  )}
+                </div>
               </div>
             </div>
           ))}

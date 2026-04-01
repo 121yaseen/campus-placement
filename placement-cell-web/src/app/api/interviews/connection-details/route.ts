@@ -22,8 +22,6 @@ async function createParticipantToken(
     canPublish: true,
     canPublishData: true,
     canSubscribe: true,
-    roomCreate: true,
-    roomAdmin: true,
   };
 
   token.addGrant(grant);
@@ -64,19 +62,25 @@ export async function POST(request: Request) {
     }
 
     const normalizedSession = "id" in sessionResult
-      ? {
-          sessionId: sessionResult.id,
-          roomName: sessionResult.roomName,
-          roleCode: sessionResult.roleCode,
-          roleTitle: sessionResult.roleTitle,
-          rubricId: sessionResult.rubricId,
-        }
+        ? {
+            sessionId: sessionResult.id,
+            roomName: sessionResult.roomName,
+            roleCode: sessionResult.roleCode,
+            roleTitle: sessionResult.roleTitle,
+            rubricId: sessionResult.rubricId,
+            engineVersion: sessionResult.engineVersion,
+            speechLocale: sessionResult.speechLocale,
+            supportsReviewFlags: sessionResult.supportsReviewFlags,
+          }
       : {
           sessionId: sessionResult.sessionId,
           roomName: sessionResult.roomName,
           roleCode: sessionResult.roleCode,
           roleTitle: sessionResult.roleTitle,
           rubricId: sessionResult.rubricId,
+          engineVersion: sessionResult.engineVersion,
+          speechLocale: sessionResult.speechLocale,
+          supportsReviewFlags: sessionResult.supportsReviewFlags,
         };
 
     const participantToken = await createParticipantToken(
@@ -108,6 +112,9 @@ export async function POST(request: Request) {
       participantToken,
       roleTitle: normalizedSession.roleTitle,
       roleCode: normalizedSession.roleCode,
+      engineVersion: normalizedSession.engineVersion,
+      speechLocale: normalizedSession.speechLocale,
+      supportsReviewFlags: normalizedSession.supportsReviewFlags,
     });
   } catch (error) {
     return NextResponse.json(

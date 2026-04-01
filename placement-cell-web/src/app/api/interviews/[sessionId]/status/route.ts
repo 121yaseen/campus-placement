@@ -56,6 +56,20 @@ export async function PATCH(
           WHEN $2 = 'failed' THEN 'failed'::placement.analysis_status
           ELSE transcript_status
         END,
+        scoring_status = CASE
+          WHEN $2 = 'processing' THEN 'processing'::placement.interview_scoring_status
+          WHEN $2 = 'failed' THEN 'failed'::placement.interview_scoring_status
+          ELSE scoring_status
+        END,
+        review_status = CASE
+          WHEN $2 = 'processing' THEN 'pending'::placement.interview_review_status
+          WHEN $2 = 'failed' THEN 'needs_review'::placement.interview_review_status
+          ELSE review_status
+        END,
+        review_reason = CASE
+          WHEN $2 = 'failed' THEN COALESCE(review_reason, 'Interview processing failed before report generation.')
+          ELSE review_reason
+        END,
         ended_at = CASE WHEN $2 IN ('processing', 'completed', 'failed') THEN COALESCE(ended_at, NOW()) ELSE ended_at END
       WHERE id = $1
         AND tenant_id = $3

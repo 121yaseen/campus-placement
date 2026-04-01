@@ -10,6 +10,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
   NEXT_PUBLIC_POSTHOG_HOST: z.string().url().optional(),
   POSTHOG_PERSONAL_API_KEY: z.string().optional(),
+  PLACEMENT_TECH_STATUS_SAMPLE_AUDIO_PATH: z.string().optional(),
 });
 
 const liveKitEnvSchema = z.object({
@@ -27,6 +28,8 @@ export const serverEnv = envSchema.parse({
   NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
   NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
   POSTHOG_PERSONAL_API_KEY: process.env.POSTHOG_PERSONAL_API_KEY,
+  PLACEMENT_TECH_STATUS_SAMPLE_AUDIO_PATH:
+    process.env.PLACEMENT_TECH_STATUS_SAMPLE_AUDIO_PATH,
 });
 
 export function getLiveKitServerEnv() {

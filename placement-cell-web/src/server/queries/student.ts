@@ -736,6 +736,8 @@ export async function listInterviewRolesAndSessions(
       title: string;
       description: string | null;
       rubricSummary: string | null;
+      engineVersion: string;
+      speechLocale: string;
     }>(
       `
         SELECT
@@ -743,7 +745,9 @@ export async function listInterviewRolesAndSessions(
           roles.code,
           roles.title,
           roles.description,
-          roles.rubric_summary AS "rubricSummary"
+          roles.rubric_summary AS "rubricSummary",
+          settings.engine_version AS "engineVersion",
+          settings.speech_locale AS "speechLocale"
         FROM placement.tenant_interview_role_settings settings
         JOIN placement.interview_roles roles ON roles.id = settings.role_id
         WHERE settings.tenant_id = $1
@@ -758,6 +762,11 @@ export async function listInterviewRolesAndSessions(
       roleTitle: string;
       status: string;
       analysisStatus: string;
+      scoringStatus: string;
+      reviewStatus: string | null;
+      reviewReason: string | null;
+      engineVersion: string | null;
+      speechLocale: string | null;
       createdAt: string;
       reportId: string | null;
       overallScore: number | null;
@@ -769,6 +778,11 @@ export async function listInterviewRolesAndSessions(
           roles.title AS "roleTitle",
           sessions.status,
           sessions.analysis_status AS "analysisStatus",
+          sessions.scoring_status AS "scoringStatus",
+          sessions.review_status AS "reviewStatus",
+          sessions.review_reason AS "reviewReason",
+          sessions.engine_version AS "engineVersion",
+          sessions.speech_locale AS "speechLocale",
           sessions.created_at AS "createdAt",
           reports.id AS "reportId",
           reports.overall_score AS "overallScore"
@@ -813,13 +827,17 @@ export async function createInterviewSessionRecord(input: {
     roleCode: string;
     roleTitle: string;
     rubricId: string;
+    engineVersion: string;
+    speechLocale: string;
   }>(
     `
       SELECT
         roles.id AS "roleId",
         roles.code AS "roleCode",
         roles.title AS "roleTitle",
-        rubrics.id AS "rubricId"
+        rubrics.id AS "rubricId",
+        settings.engine_version AS "engineVersion",
+        settings.speech_locale AS "speechLocale"
       FROM placement.tenant_interview_role_settings settings
       JOIN placement.interview_roles roles ON roles.id = settings.role_id
       JOIN placement.interview_rubrics rubrics ON rubrics.role_id = roles.id AND rubrics.is_active = true
@@ -846,6 +864,9 @@ export async function createInterviewSessionRecord(input: {
     roleCode: string;
     roleTitle: string;
     rubricId: string;
+    engineVersion: string;
+    speechLocale: string;
+    supportsReviewFlags: boolean;
   }>(
     `
       WITH inserted AS (
@@ -855,9 +876,14 @@ export async function createInterviewSessionRecord(input: {
           role_id,
           rubric_id,
           livekit_room_name,
+          engine_version,
+          speech_locale,
+          runtime_version,
           status,
           analysis_status,
+          scoring_status,
           transcript_status,
+          review_status,
           started_at
         )
         VALUES (
@@ -866,19 +892,27 @@ export async function createInterviewSessionRecord(input: {
           $3,
           $4,
           $7 || gen_random_uuid()::text,
+          $8,
+          $9,
+          $8,
           'live',
+          'pending',
+          'pending',
           'pending',
           'pending',
           NOW()
         )
-        RETURNING id, livekit_room_name
+        RETURNING id, livekit_room_name, engine_version, speech_locale
       )
       SELECT
         inserted.id,
         inserted.livekit_room_name AS "roomName",
         $5 AS "roleCode",
         $6 AS "roleTitle",
-        $4 AS "rubricId"
+        $4 AS "rubricId",
+        inserted.engine_version AS "engineVersion",
+        inserted.speech_locale AS "speechLocale",
+        inserted.engine_version = 'azure_interview_v1' AS "supportsReviewFlags"
       FROM inserted
     `,
     [
@@ -889,6 +923,8 @@ export async function createInterviewSessionRecord(input: {
       role.roleCode,
       role.roleTitle,
       roomPrefix,
+      role.engineVersion,
+      role.speechLocale,
     ],
   );
 
@@ -919,6 +955,12 @@ export async function getInterviewSessionForStudent(
     status: string;
     analysisStatus: string;
     transcriptStatus: string;
+    scoringStatus: string;
+    reviewStatus: string | null;
+    reviewReason: string | null;
+    engineVersion: string | null;
+    speechLocale: string | null;
+    supportsReviewFlags: boolean;
     reportId: string | null;
     overallScore: number | null;
     createdAt: string;
@@ -933,6 +975,12 @@ export async function getInterviewSessionForStudent(
         sessions.status,
         sessions.analysis_status AS "analysisStatus",
         sessions.transcript_status AS "transcriptStatus",
+        sessions.scoring_status AS "scoringStatus",
+        sessions.review_status AS "reviewStatus",
+        sessions.review_reason AS "reviewReason",
+        sessions.engine_version AS "engineVersion",
+        sessions.speech_locale AS "speechLocale",
+        sessions.engine_version = 'azure_interview_v1' AS "supportsReviewFlags",
         reports.id AS "reportId",
         reports.overall_score AS "overallScore",
         sessions.created_at AS "createdAt"
@@ -956,19 +1004,25 @@ export async function getInterviewReportForUser(
   reportId: string,
 ) {
   const report = await query<{
-      reportId: string;
-      sessionId: string;
-      roleCode: string;
-      roleTitle: string;
-      summary: string;
-      overallScore: number;
-      dimensionScores: Record<string, number>;
-      strengths: string[];
-      weaknesses: string[];
-      recommendations: string[];
-      transcriptExcerpt: string | null;
-      reportJson: Record<string, unknown>;
-      createdAt: string;
+    reportId: string;
+    sessionId: string;
+    roleCode: string;
+    roleTitle: string;
+    summary: string;
+    overallScore: number;
+    dimensionScores: Record<string, number>;
+    strengths: string[];
+    weaknesses: string[];
+    recommendations: string[];
+    transcriptExcerpt: string | null;
+    reportJson: Record<string, unknown>;
+    createdAt: string;
+    reviewStatus: string | null;
+    reviewReason: string | null;
+    reportProvenance: Record<string, unknown>;
+    scoreRunId: string | null;
+    engineVersion: string | null;
+    speechLocale: string | null;
   }>(
     `
       SELECT
@@ -984,8 +1038,15 @@ export async function getInterviewReportForUser(
         reports.recommendations,
         reports.transcript_excerpt AS "transcriptExcerpt",
         reports.report_json AS "reportJson",
-        reports.created_at AS "createdAt"
+        reports.created_at AS "createdAt",
+        reports.review_status AS "reviewStatus",
+        reports.review_reason AS "reviewReason",
+        reports.report_provenance AS "reportProvenance",
+        reports.score_run_id AS "scoreRunId",
+        sessions.engine_version AS "engineVersion",
+        sessions.speech_locale AS "speechLocale"
       FROM placement.interview_reports reports
+      JOIN placement.interview_sessions sessions ON sessions.id = reports.session_id
       JOIN placement.interview_roles roles ON roles.id = reports.role_id
       WHERE reports.id = $1
         AND reports.tenant_id = $2
@@ -1000,25 +1061,138 @@ export async function getInterviewReportForUser(
     return null;
   }
 
-  const turns = await query<{
-    speaker: "agent" | "student" | "system";
-    turnOrder: number;
-    text: string;
-  }>(
-    `
-      SELECT
-        speaker,
-        turn_order AS "turnOrder",
-        text
-      FROM placement.interview_turns
-      WHERE session_id = $1
-      ORDER BY turn_order ASC
-    `,
-    [data.sessionId],
-  );
+  const [turns, transcriptSegments, scoreRun, scoreEvidence, safetyEvents] =
+    await Promise.all([
+      query<{
+        speaker: "agent" | "student" | "system";
+        turnOrder: number;
+        text: string;
+      }>(
+        `
+          SELECT
+            speaker,
+            turn_order AS "turnOrder",
+            text
+          FROM placement.interview_turns
+          WHERE session_id = $1
+          ORDER BY turn_order ASC
+        `,
+        [data.sessionId],
+      ),
+      query<{
+        segmentId: string;
+        turnOrder: number;
+        speaker: "agent" | "student" | "system";
+        segmentIndex: number;
+        lexicalText: string;
+        displayText: string;
+        confidence: number | null;
+        isLowConfidence: boolean;
+        startOffsetSeconds: number | null;
+        endOffsetSeconds: number | null;
+      }>(
+        `
+          SELECT
+            id AS "segmentId",
+            turn_order AS "turnOrder",
+            speaker,
+            segment_index AS "segmentIndex",
+            lexical_text AS "lexicalText",
+            display_text AS "displayText",
+            confidence::double precision AS confidence,
+            is_low_confidence AS "isLowConfidence",
+            start_offset_seconds::double precision AS "startOffsetSeconds",
+            end_offset_seconds::double precision AS "endOffsetSeconds"
+          FROM placement.interview_transcript_segments
+          WHERE session_id = $1
+          ORDER BY turn_order ASC, segment_index ASC
+        `,
+        [data.sessionId],
+      ),
+      data.scoreRunId
+        ? query<{
+            scoreRunId: string;
+            status: string;
+            primaryModel: string | null;
+            secondaryModel: string | null;
+            promptVersion: string | null;
+            disagreementScore: number | null;
+            needsReview: boolean;
+            retrievedExemplarIds: string[];
+            scorePayload: Record<string, unknown>;
+          }>(
+            `
+              SELECT
+                id AS "scoreRunId",
+                status,
+                primary_model AS "primaryModel",
+                secondary_model AS "secondaryModel",
+                prompt_version AS "promptVersion",
+                disagreement_score::double precision AS "disagreementScore",
+                needs_review AS "needsReview",
+                retrieved_exemplar_ids AS "retrievedExemplarIds",
+                score_payload AS "scorePayload"
+              FROM placement.interview_score_runs
+              WHERE id = $1
+              LIMIT 1
+            `,
+            [data.scoreRunId],
+          )
+        : Promise.resolve({ rows: [] }),
+      data.scoreRunId
+        ? query<{
+            evidenceId: string;
+            criterionKey: string;
+            segmentId: string | null;
+            excerptText: string;
+            startOffsetSeconds: number | null;
+            endOffsetSeconds: number | null;
+            evidenceType: string;
+          }>(
+            `
+              SELECT
+                id AS "evidenceId",
+                criterion_key AS "criterionKey",
+                segment_id AS "segmentId",
+                excerpt_text AS "excerptText",
+                start_offset_seconds::double precision AS "startOffsetSeconds",
+                end_offset_seconds::double precision AS "endOffsetSeconds",
+                evidence_type AS "evidenceType"
+              FROM placement.interview_score_evidence
+              WHERE score_run_id = $1
+              ORDER BY criterion_key ASC, created_at ASC
+            `,
+            [data.scoreRunId],
+          )
+        : Promise.resolve({ rows: [] }),
+      query<{
+        safetyEventId: string;
+        source: string;
+        category: string;
+        severity: string;
+        resolutionAction: string | null;
+      }>(
+        `
+          SELECT
+            id AS "safetyEventId",
+            source,
+            category,
+            severity,
+            resolution_action AS "resolutionAction"
+          FROM placement.interview_safety_events
+          WHERE session_id = $1
+          ORDER BY created_at ASC
+        `,
+        [data.sessionId],
+      ),
+    ]);
 
   return {
     ...data,
     turns: turns.rows,
+    transcriptSegments: transcriptSegments.rows,
+    scoreRun: scoreRun.rows[0] ?? null,
+    scoreEvidence: scoreEvidence.rows,
+    safetyEvents: safetyEvents.rows,
   };
 }

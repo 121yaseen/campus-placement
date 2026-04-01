@@ -32,6 +32,12 @@ export default async function StudentInterviewsPage() {
           <CardHeader>
             <div className="flex items-center gap-3">
               <Badge>English assessment</Badge>
+              <Badge className="bg-transparent">
+                {englishAssessmentRole.engineVersion}
+              </Badge>
+              <Badge className="bg-transparent">
+                {englishAssessmentRole.speechLocale}
+              </Badge>
             </div>
             <CardTitle className="mt-3">Spoken English level analysis</CardTitle>
             <CardDescription className="mt-2 max-w-3xl">
@@ -58,6 +64,14 @@ export default async function StudentInterviewsPage() {
               <CardDescription className="mt-2">{role.description}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-2 text-xs text-[var(--ink-2)]">
+                <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                  {role.engineVersion}
+                </span>
+                <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                  {role.speechLocale}
+                </span>
+              </div>
               <div className="text-sm text-[var(--ink-2)]">{role.rubricSummary}</div>
               <StartInterviewButton roleId={role.id} />
             </CardContent>
@@ -83,8 +97,30 @@ export default async function StudentInterviewsPage() {
                     {session.roleCode === "english_assessment" ? " • English assessment" : ""}
                   </div>
                   <div className="text-sm text-[var(--ink-2)]">
-                    {session.status} • {session.analysisStatus}
+                    {session.status} • {session.analysisStatus} • {session.scoringStatus}
                   </div>
+                  <div className="mt-2 flex flex-wrap gap-2 text-xs text-[var(--ink-2)]">
+                    {session.engineVersion ? (
+                      <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                        {session.engineVersion}
+                      </span>
+                    ) : null}
+                    {session.speechLocale ? (
+                      <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                        {session.speechLocale}
+                      </span>
+                    ) : null}
+                    {session.reviewStatus ? (
+                      <span className="rounded-full border border-[var(--line)] px-3 py-1">
+                        Review: {session.reviewStatus.replace(/_/g, " ")}
+                      </span>
+                    ) : null}
+                  </div>
+                  {session.reviewReason ? (
+                    <div className="mt-2 text-xs text-[var(--ink-2)]">
+                      {session.reviewReason}
+                    </div>
+                  ) : null}
                 </div>
                 {session.overallScore != null ? (
                   <div className="font-semibold text-[var(--brand)]">

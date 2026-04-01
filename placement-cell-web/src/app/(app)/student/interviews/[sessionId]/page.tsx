@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { LiveInterviewRoom } from "@/components/interviews/live-interview-room";
@@ -29,6 +28,8 @@ export default async function StudentInterviewSessionPage({
         sessionId={session.sessionId}
         roleCode={session.roleCode}
         roleTitle={session.roleTitle}
+        engineVersion={session.engineVersion}
+        speechLocale={session.speechLocale}
       />
     );
   }
@@ -45,6 +46,12 @@ export default async function StudentInterviewSessionPage({
       <InterviewStatusCard
         status={session.status}
         analysisStatus={session.analysisStatus}
+        scoringStatus={session.scoringStatus}
+        reviewStatus={session.reviewStatus}
+        reviewReason={session.reviewReason}
+        engineVersion={session.engineVersion}
+        speechLocale={session.speechLocale}
+        supportsReviewFlags={session.supportsReviewFlags}
         reportId={session.reportId}
         roleCode={session.roleCode}
       />

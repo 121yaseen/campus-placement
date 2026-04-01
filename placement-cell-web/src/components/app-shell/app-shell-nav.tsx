@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   BarChart3,
   BookOpenText,
   Building2,
@@ -28,6 +29,7 @@ type IconName =
   | "reports"
   | "resume"
   | "settings"
+  | "status"
   | "students";
 
 type NavItem = {
@@ -47,6 +49,7 @@ const iconMap = {
   reports: ClipboardList,
   resume: FileText,
   settings: Settings,
+  status: Activity,
   students: Users,
 } satisfies Record<IconName, React.ComponentType<{ className?: string }>>;
 

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import type { ReactNode } from "react";
 import type { RequestContext } from "@/types/domain";
@@ -23,8 +22,9 @@ type NavItem = {
     | "leaderboard"
     | "reports"
     | "resume"
-    | "settings"
-    | "students";
+  | "settings"
+  | "status"
+  | "students";
 };
 
 const studentNav: NavItem[] = [
@@ -47,6 +47,7 @@ const collegeAdminNav: NavItem[] = [
 
 const platformNav: NavItem[] = [
   { href: "/platform/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/platform/tech-status", label: "Tech status", icon: "status" },
   { href: "/platform/colleges", label: "Colleges", icon: "colleges" },
   { href: "/platform/imports", label: "Imports", icon: "imports" },
 ];

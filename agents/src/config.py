@@ -27,24 +27,36 @@ class Settings(BaseSettings):
 
     azure_openai_endpoint: str = Field(validation_alias="AZURE_OPENAI_ENDPOINT")
     azure_openai_api_key: str = Field(validation_alias="AZURE_OPENAI_API_KEY")
+    azure_speech_key: str = Field(validation_alias="AZURE_SPEECH_KEY")
+    azure_speech_region: str = Field(validation_alias="AZURE_SPEECH_REGION")
     openai_api_version: str = Field(
         default="2024-10-01-preview",
         validation_alias="OPENAI_API_VERSION",
     )
 
-    azure_openai_stt_deployment: str = Field(
-        validation_alias="AZURE_OPENAI_STT_DEPLOYMENT",
-    )
     azure_openai_llm_deployment: str = Field(
         validation_alias="AZURE_OPENAI_LLM_DEPLOYMENT",
     )
-    azure_openai_tts_deployment: str = Field(
-        validation_alias="AZURE_OPENAI_TTS_DEPLOYMENT",
+    azure_openai_primary_scoring_deployment: str = Field(
+        default="gpt-4.1-mini",
+        validation_alias="AZURE_OPENAI_PRIMARY_SCORING_DEPLOYMENT",
+    )
+    azure_openai_secondary_scoring_deployment: str = Field(
+        default="gpt-4.1",
+        validation_alias="AZURE_OPENAI_SECONDARY_SCORING_DEPLOYMENT",
     )
 
     placement_agent_voice: str = Field(
-        default="coral",
+        default="en-IN-NeerjaNeural",
         validation_alias="PLACEMENT_AGENT_VOICE",
+    )
+    placement_agent_prompt_version: str = Field(
+        default="azure_interview_v1",
+        validation_alias="PLACEMENT_AGENT_PROMPT_VERSION",
+    )
+    placement_agent_control_model_version: str = Field(
+        default="heuristic_controller_v1",
+        validation_alias="PLACEMENT_AGENT_CONTROL_MODEL_VERSION",
     )
     placement_agent_idle_processes: int = Field(
         default=1,

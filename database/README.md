@@ -24,6 +24,10 @@ These are the only placement migrations carried over from the old repo:
 - `V20260311_003__add_placement_rls.sql`
 - `V20260316_001__add_placement_resume_analyses.sql`
 - `V20260322_001__add_placement_english_assessment_role.sql`
+- `V20260329_001__add_interview_speech_metrics.sql`
+- `V20260329_002__add_interview_speech_metrics_rls.sql`
+- `V20260329_003__add_tech_status_probes.sql`
+- `V20260329_004__add_tech_status_probes_rls.sql`
 
 ## Usage
 
