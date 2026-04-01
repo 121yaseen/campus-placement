@@ -97,8 +97,11 @@ export function AppShellNav({ items }: { items: NavItem[] }) {
               key={item.href}
               href={item.href}
               onClick={(e) => {
+                if (normalizePath(pathname) === normalizePath(item.href)) {
+                  e.preventDefault();
+                  return;
+                }
                 e.preventDefault();
-                if (isActive) return;
                 setTargetHref(item.href);
                 startTransition(() => {
                   router.push(item.href);
