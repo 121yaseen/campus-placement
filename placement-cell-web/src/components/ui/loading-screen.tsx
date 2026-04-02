@@ -29,16 +29,16 @@ export function LoadingScreen({
           <div className="grid gap-4 md:grid-cols-[1.3fr_0.7fr]">
             <div className="rounded-[28px] border border-[var(--line)] bg-white/80 p-6">
               <div className="space-y-3 animate-pulse">
-                <div className="h-4 w-32 rounded-full bg-[var(--surface-2)]" />
-                <div className="h-10 w-4/5 rounded-2xl bg-[var(--surface-2)]" />
-                <div className="h-4 w-full rounded-full bg-[var(--surface-2)]" />
-                <div className="h-4 w-2/3 rounded-full bg-[var(--surface-2)]" />
+                <div className="h-4 w-32 rounded-full bg-[var(--line)]/30" />
+                <div className="h-10 w-4/5 rounded-2xl bg-[var(--line)]/30" />
+                <div className="h-4 w-full rounded-full bg-[var(--line)]/30" />
+                <div className="h-4 w-2/3 rounded-full bg-[var(--line)]/30" />
               </div>
             </div>
             <div className="rounded-[28px] border border-[var(--line)] bg-white/80 p-6">
               <div className="space-y-3 animate-pulse">
-                <div className="h-4 w-24 rounded-full bg-[var(--surface-2)]" />
-                <div className="h-20 w-full rounded-[24px] bg-[var(--surface-2)]" />
+                <div className="h-4 w-24 rounded-full bg-[var(--line)]/30" />
+                <div className="h-20 w-full rounded-[24px] bg-[var(--line)]/30" />
               </div>
             </div>
           </div>
