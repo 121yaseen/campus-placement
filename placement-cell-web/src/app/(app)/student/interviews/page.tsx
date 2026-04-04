@@ -51,6 +51,9 @@ export default async function StudentInterviewsPage() {
             <StartInterviewButton
               roleId={englishAssessmentRole.id}
               label="Start English assessment"
+              showLoadingModal
+              loadingTitle="Preparing your English assessment"
+              loadingDescription="Setting up the voice room, creating your assessment session, and warming up the examiner."
             />
           </CardContent>
         </Card>

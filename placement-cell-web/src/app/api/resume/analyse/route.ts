@@ -1,5 +1,9 @@
 import mammoth from "mammoth";
 import { NextResponse } from "next/server";
+import {
+  MAX_RESUME_FILE_SIZE_BYTES,
+  MAX_RESUME_FILE_SIZE_LABEL,
+} from "@/lib/resume-analyser/constants";
 import { analyzeResumeWithGemini } from "@/lib/resume-analyser/gemini";
 import type { AnalysisResponsePayload, ResumeFileType } from "@/lib/resume-analyser/types";
 import { saveStudentResumeAnalysis } from "@/server/queries/resume-analyser";
@@ -8,7 +12,6 @@ import { resolveRequestContext } from "@/server/services/request-context";
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const DOCX_MIME_TYPE =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
@@ -56,8 +59,11 @@ export async function POST(request: Request) {
       return errorResponse("Only PDF and DOCX files are accepted.", 400);
     }
 
-    if (resume.size > MAX_FILE_SIZE_BYTES) {
-      return errorResponse("File is too large. Max size is 5 MB.", 400);
+    if (resume.size > MAX_RESUME_FILE_SIZE_BYTES) {
+      return errorResponse(
+        `File is too large. Max size is ${MAX_RESUME_FILE_SIZE_LABEL}.`,
+        400,
+      );
     }
 
     const jobDescription =

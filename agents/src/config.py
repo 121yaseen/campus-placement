@@ -79,7 +79,7 @@ class Settings(BaseSettings):
         validation_alias="PLACEMENT_STT_SEGMENTATION_SILENCE_TIMEOUT_MS",
     )
     placement_tts_prosody_rate: float = Field(
-        default=1.0,
+        default=1.08,
         validation_alias="PLACEMENT_TTS_PROSODY_RATE",
     )
     placement_endpointing_min_delay: float = Field(
@@ -103,11 +103,11 @@ class Settings(BaseSettings):
         validation_alias="PLACEMENT_FALSE_INTERRUPTION_TIMEOUT",
     )
     placement_min_consecutive_speech_delay: float = Field(
-        default=0.2,
+        default=0.05,
         validation_alias="PLACEMENT_MIN_CONSECUTIVE_SPEECH_DELAY",
     )
     placement_preemptive_generation: bool = Field(
-        default=True,
+        default=False,
         validation_alias="PLACEMENT_PREEMPTIVE_GENERATION",
     )
 

@@ -9,7 +9,7 @@ import time
 from typing import Any
 
 from livekit import agents
-from livekit.agents import AgentSession, JobContext, JobProcess, RoomInputOptions
+from livekit.agents import AgentSession, JobContext, JobProcess
 from livekit.plugins import openai, silero
 from livekit.plugins.turn_detector.english import EnglishModel
 
@@ -222,12 +222,66 @@ def _build_voice_session(
     )
 
 
+def _wire_participant_disconnect_shutdown(
+    ctx: JobContext,
+    session: AgentSession[Any],
+    *,
+    session_label: str,
+    participant_identity: str | None = None,
+) -> None:
+    shutdown_requested = False
+
+    def _request_shutdown(
+        reason: str,
+        participant: Any | None = None,
+    ) -> None:
+        nonlocal shutdown_requested
+
+        if shutdown_requested:
+            return
+
+        shutdown_requested = True
+        log_extra: dict[str, Any] = {"room": ctx.room.name, "reason": reason}
+        if participant is not None:
+            identity = getattr(participant, "identity", None)
+            if isinstance(identity, str) and identity:
+                log_extra["participant"] = identity
+
+        logger.info(
+            "Shutting down placement session %s after participant disconnect",
+            session_label,
+            extra=log_extra,
+        )
+        session.shutdown(drain=False)
+
+    @ctx.room.on("participant_disconnected")
+    def _handle_participant_disconnected(participant: Any) -> None:
+        async def _close_if_session_is_orphaned() -> None:
+            await asyncio.sleep(0.1)
+
+            linked_participant_gone = (
+                participant_identity is not None
+                and participant_identity not in ctx.room.remote_participants
+            )
+            room_is_empty = not ctx.room.remote_participants
+
+            if participant_identity is not None and participant.identity != participant_identity:
+                if not room_is_empty:
+                    return
+
+            if linked_participant_gone or room_is_empty:
+                _request_shutdown("participant_disconnected", participant)
+
+        asyncio.create_task(_close_if_session_is_orphaned())
+
+
 async def _run_live_probe_session(
     ctx: JobContext,
     database: PlacementDatabase,
     settings: Any,
     probe_id: str,
     session_config: dict[str, Any],
+    participant_identity: str | None = None,
 ) -> None:
     expected_phrase = session_config.get("expectedPhrase")
     expected_phrase = expected_phrase if isinstance(expected_phrase, str) else None
@@ -393,10 +447,16 @@ async def _run_live_probe_session(
     def _handle_close(_: Any) -> None:
         session_closed.set()
 
+    _wire_participant_disconnect_shutdown(
+        ctx,
+        session,
+        session_label=probe_id,
+        participant_identity=participant_identity,
+    )
+
     await session.start(
         room=ctx.room,
         agent=agent,
-        room_input_options=RoomInputOptions(close_on_disconnect=False),
     )
     await session_closed.wait()
 
@@ -450,6 +510,9 @@ async def entrypoint(ctx: JobContext) -> None:
                 settings,
                 session_id,
                 session_config,
+                payload.get("participantIdentity")
+                if isinstance(payload.get("participantIdentity"), str)
+                else None,
             )
             return
 
@@ -494,6 +557,9 @@ async def entrypoint(ctx: JobContext) -> None:
 
         session_closed = asyncio.Event()
         loop = asyncio.get_running_loop()
+        participant_identity = payload.get("participantIdentity")
+        if not isinstance(participant_identity, str) or not participant_identity:
+            participant_identity = None
 
         @session.on("conversation_item_added")
         def _handle_conversation_item(event: Any) -> None:
@@ -593,10 +659,16 @@ async def entrypoint(ctx: JobContext) -> None:
         def _handle_close(_: Any) -> None:
             session_closed.set()
 
+        _wire_participant_disconnect_shutdown(
+            ctx,
+            session,
+            session_label=session_context.session_id,
+            participant_identity=participant_identity,
+        )
+
         await session.start(
             room=ctx.room,
             agent=agent,
-            room_input_options=RoomInputOptions(close_on_disconnect=False),
         )
         await session.say(
             opening_message,

@@ -237,7 +237,7 @@ def build_secret_items(env_values: dict[str, str]) -> tuple[list[str], list[str]
         f"PLACEMENT_AGENT_VOICE={env_values.get('PLACEMENT_AGENT_VOICE', 'en-IN-NeerjaNeural')}",
         (
             "PLACEMENT_AGENT_PROMPT_VERSION="
-            f"{env_values.get('PLACEMENT_AGENT_PROMPT_VERSION', 'azure_interview_v1')}"
+            f"{env_values.get('PLACEMENT_AGENT_PROMPT_VERSION', 'azure_interview_v2')}"
         ),
         (
             "PLACEMENT_AGENT_CONTROL_MODEL_VERSION="
@@ -265,7 +265,7 @@ def build_secret_items(env_values: dict[str, str]) -> tuple[list[str], list[str]
         ),
         (
             "PLACEMENT_TTS_PROSODY_RATE="
-            f"{env_values.get('PLACEMENT_TTS_PROSODY_RATE', '1.0')}"
+            f"{env_values.get('PLACEMENT_TTS_PROSODY_RATE', '1.08')}"
         ),
         (
             "PLACEMENT_ENDPOINTING_MIN_DELAY="
@@ -289,11 +289,11 @@ def build_secret_items(env_values: dict[str, str]) -> tuple[list[str], list[str]
         ),
         (
             "PLACEMENT_MIN_CONSECUTIVE_SPEECH_DELAY="
-            f"{env_values.get('PLACEMENT_MIN_CONSECUTIVE_SPEECH_DELAY', '0.2')}"
+            f"{env_values.get('PLACEMENT_MIN_CONSECUTIVE_SPEECH_DELAY', '0.05')}"
         ),
         (
             "PLACEMENT_PREEMPTIVE_GENERATION="
-            f"{env_values.get('PLACEMENT_PREEMPTIVE_GENERATION', 'true')}"
+            f"{env_values.get('PLACEMENT_PREEMPTIVE_GENERATION', 'false')}"
         ),
     ]
     return secret_items, env_var_items

@@ -1,17 +1,25 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { LoadingScreen } from "@/components/ui/loading-screen";
 
 type StartInterviewButtonProps = {
   roleId: string;
   label?: string;
+  showLoadingModal?: boolean;
+  loadingTitle?: string;
+  loadingDescription?: string;
 };
 
 export function StartInterviewButton({
   roleId,
   label = "Start live interview",
+  showLoadingModal = false,
+  loadingTitle = "Preparing your interview",
+  loadingDescription = "Setting up the LiveKit room, generating your token, and getting the voice agent ready.",
 }: StartInterviewButtonProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -55,8 +63,20 @@ export function StartInterviewButton({
   return (
     <div className="space-y-2">
       <Button onClick={startInterview} disabled={loading}>
-        {loading ? "Launching..." : label}
+        {loading && !showLoadingModal ? "Launching..." : label}
       </Button>
+      {showLoadingModal && loading && typeof document !== "undefined"
+        ? createPortal(
+            <div className="fixed inset-0 z-[9999] overflow-y-auto bg-[var(--surface-1)]/92 backdrop-blur-md">
+              <LoadingScreen
+                badge="Loading"
+                title={loadingTitle}
+                description={loadingDescription}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
       {error ? <p className="text-xs text-[var(--danger)]">{error}</p> : null}
     </div>
   );

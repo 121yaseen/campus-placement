@@ -30,6 +30,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils/cn";
 import {
+  MAX_RESUME_FILE_SIZE_BYTES,
+  MAX_RESUME_FILE_SIZE_LABEL,
+} from "@/lib/resume-analyser/constants";
+import {
   RESUME_SECTION_KEYS,
   type AnalysisResponsePayload,
   type ImprovementPriority,
@@ -37,8 +41,6 @@ import {
   type ResumeSectionKey,
   type SavedResumeAnalysis,
 } from "@/lib/resume-analyser/types";
-
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 const SECTION_LABELS: Record<ResumeSectionKey, string> = {
   contactInfo: "Contact info",
@@ -105,8 +107,8 @@ function validateResumeFile(file: File | null) {
     return "Only PDF and DOCX files are accepted.";
   }
 
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    return "File is too large. Max size is 5 MB.";
+  if (file.size > MAX_RESUME_FILE_SIZE_BYTES) {
+    return `File is too large. Max size is ${MAX_RESUME_FILE_SIZE_LABEL}.`;
   }
 
   return null;
@@ -118,6 +120,35 @@ function formatDate(value: string) {
     month: "short",
     year: "numeric",
   });
+}
+
+async function parseJsonResponse(response: Response) {
+  const body = await response.text();
+  if (!body) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(body) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function isAnalysisResponsePayload(
+  value: unknown,
+): value is AnalysisResponsePayload {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+
+  const payload = value as Record<string, unknown>;
+  return Boolean(
+    payload.saved === true &&
+      typeof payload.id === "string" &&
+      typeof payload.fileName === "string" &&
+      typeof payload.fileType === "string",
+  );
 }
 
 function CopyButton({
@@ -311,13 +342,11 @@ export function ResumeAnalyserWorkspace({
         body: formData,
       });
 
-      const payload = (await response.json()) as
-        | AnalysisResponsePayload
-        | { error?: string };
+      const payload = await parseJsonResponse(response);
 
-      if (!response.ok || !("saved" in payload)) {
+      if (!response.ok || !isAnalysisResponsePayload(payload)) {
         throw new Error(
-          "error" in payload && payload.error
+          payload && "error" in payload && typeof payload.error === "string"
             ? payload.error
             : "Failed to analyse resume.",
         );
@@ -331,6 +360,16 @@ export function ResumeAnalyserWorkspace({
         ]);
       });
     } catch (error) {
+      if (
+        error instanceof TypeError &&
+        error.message.includes("Failed to fetch")
+      ) {
+        setErrorMessage(
+          `The upload did not reach the server. Please retry with a PDF or DOCX under ${MAX_RESUME_FILE_SIZE_LABEL}.`,
+        );
+        return;
+      }
+
       setErrorMessage(
         error instanceof Error ? error.message : "Failed to analyse resume.",
       );
@@ -357,7 +396,7 @@ export function ResumeAnalyserWorkspace({
           <CardHeader>
             <CardTitle>Upload a resume</CardTitle>
             <CardDescription>
-              Supported formats: PDF and DOCX, up to 5 MB.
+              Supported formats: PDF and DOCX, up to {MAX_RESUME_FILE_SIZE_LABEL}.
             </CardDescription>
           </CardHeader>
           <CardContent>
