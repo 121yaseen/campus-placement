@@ -4,6 +4,7 @@ import json
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Iterator, Literal
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 import psycopg2
 from psycopg2.extras import Json, RealDictCursor, execute_values
@@ -88,9 +89,32 @@ def _load_json(value: Any, default: Any) -> Any:
     return default
 
 
+def _normalize_postgres_dsn(dsn: str) -> str:
+    if not dsn.startswith(("postgres://", "postgresql://")):
+        return dsn
+
+    parts = urlsplit(dsn)
+    if not parts.netloc or "@" not in parts.netloc:
+        return dsn
+
+    userinfo, hostinfo = parts.netloc.rsplit("@", 1)
+    if ":" not in userinfo:
+        encoded_userinfo = quote(unquote(userinfo), safe="")
+    else:
+        username, password = userinfo.split(":", 1)
+        encoded_userinfo = ":".join(
+            (
+                quote(unquote(username), safe=""),
+                quote(unquote(password), safe=""),
+            )
+        )
+
+    return urlunsplit(parts._replace(netloc=f"{encoded_userinfo}@{hostinfo}"))
+
+
 class PlacementDatabase:
     def __init__(self, dsn: str) -> None:
-        self._dsn = dsn
+        self._dsn = _normalize_postgres_dsn(dsn)
 
     @contextmanager
     def connection(self) -> Iterator[psycopg2.extensions.connection]:

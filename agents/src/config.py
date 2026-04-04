@@ -51,7 +51,7 @@ class Settings(BaseSettings):
         validation_alias="PLACEMENT_AGENT_VOICE",
     )
     placement_agent_prompt_version: str = Field(
-        default="azure_interview_v1",
+        default="azure_interview_v2",
         validation_alias="PLACEMENT_AGENT_PROMPT_VERSION",
     )
     placement_agent_control_model_version: str = Field(
@@ -73,6 +73,42 @@ class Settings(BaseSettings):
     placement_report_temperature: float = Field(
         default=0.2,
         validation_alias="PLACEMENT_REPORT_TEMPERATURE",
+    )
+    placement_stt_segmentation_silence_timeout_ms: int = Field(
+        default=650,
+        validation_alias="PLACEMENT_STT_SEGMENTATION_SILENCE_TIMEOUT_MS",
+    )
+    placement_tts_prosody_rate: float = Field(
+        default=1.0,
+        validation_alias="PLACEMENT_TTS_PROSODY_RATE",
+    )
+    placement_endpointing_min_delay: float = Field(
+        default=0.35,
+        validation_alias="PLACEMENT_ENDPOINTING_MIN_DELAY",
+    )
+    placement_endpointing_max_delay: float = Field(
+        default=1.8,
+        validation_alias="PLACEMENT_ENDPOINTING_MAX_DELAY",
+    )
+    placement_interruption_min_duration: float = Field(
+        default=0.6,
+        validation_alias="PLACEMENT_INTERRUPTION_MIN_DURATION",
+    )
+    placement_interruption_min_words: int = Field(
+        default=1,
+        validation_alias="PLACEMENT_INTERRUPTION_MIN_WORDS",
+    )
+    placement_false_interruption_timeout: float = Field(
+        default=1.0,
+        validation_alias="PLACEMENT_FALSE_INTERRUPTION_TIMEOUT",
+    )
+    placement_min_consecutive_speech_delay: float = Field(
+        default=0.2,
+        validation_alias="PLACEMENT_MIN_CONSECUTIVE_SPEECH_DELAY",
+    )
+    placement_preemptive_generation: bool = Field(
+        default=True,
+        validation_alias="PLACEMENT_PREEMPTIVE_GENERATION",
     )
 
     @model_validator(mode="after")

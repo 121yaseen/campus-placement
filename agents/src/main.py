@@ -4,11 +4,12 @@ import asyncio
 import json
 import logging
 import os
+import sys
 import time
 from typing import Any
 
 from livekit import agents
-from livekit.agents import AgentSession, JobContext, JobProcess
+from livekit.agents import AgentSession, JobContext, JobProcess, RoomInputOptions
 from livekit.plugins import openai, silero
 from livekit.plugins.turn_detector.english import EnglishModel
 
@@ -185,14 +186,14 @@ def _build_voice_session(
         speech_region=settings.azure_speech_region,
         language=[speech_locale],
         phrase_list=phrase_list or None,
-        segmentation_silence_timeout_ms=650,
+        segmentation_silence_timeout_ms=settings.placement_stt_segmentation_silence_timeout_ms,
     )
     tts = livekit_azure.TTS(
         speech_key=settings.azure_speech_key,
         speech_region=settings.azure_speech_region,
         voice=selected_voice,
         sample_rate=24000,
-        prosody=livekit_azure.tts.ProsodyConfig(rate="fast"),
+        prosody=livekit_azure.tts.ProsodyConfig(rate=settings.placement_tts_prosody_rate),
     )
 
     return AgentSession(
@@ -200,7 +201,24 @@ def _build_voice_session(
         llm=llm,
         tts=tts,
         vad=vad,
-        turn_detection=EnglishModel(),
+        turn_handling={
+            "turn_detection": EnglishModel(),
+            "endpointing": {
+                "min_delay": settings.placement_endpointing_min_delay,
+                "max_delay": settings.placement_endpointing_max_delay,
+            },
+            "interruption": {
+                "enabled": True,
+                "mode": "adaptive",
+                "min_duration": settings.placement_interruption_min_duration,
+                "min_words": settings.placement_interruption_min_words,
+                "resume_false_interruption": True,
+                "false_interruption_timeout": settings.placement_false_interruption_timeout,
+                "discard_audio_if_uninterruptible": False,
+            },
+        },
+        min_consecutive_speech_delay=settings.placement_min_consecutive_speech_delay,
+        preemptive_generation=settings.placement_preemptive_generation,
     )
 
 
@@ -375,7 +393,11 @@ async def _run_live_probe_session(
     def _handle_close(_: Any) -> None:
         session_closed.set()
 
-    await session.start(room=ctx.room, agent=agent)
+    await session.start(
+        room=ctx.room,
+        agent=agent,
+        room_input_options=RoomInputOptions(close_on_disconnect=False),
+    )
     await session_closed.wait()
 
     if not reply_finished:
@@ -465,7 +487,10 @@ async def entrypoint(ctx: JobContext) -> None:
             safety_client=AzureInterviewSafetyClient(),
             control_model_version=settings.placement_agent_control_model_version,
         )
-        opening_message = build_opening_message(session_context)
+        opening_message = build_opening_message(
+            session_context,
+            opening_question=agent.controller.current_question.prompt,
+        )
 
         session_closed = asyncio.Event()
         loop = asyncio.get_running_loop()
@@ -568,7 +593,11 @@ async def entrypoint(ctx: JobContext) -> None:
         def _handle_close(_: Any) -> None:
             session_closed.set()
 
-        await session.start(room=ctx.room, agent=agent)
+        await session.start(
+            room=ctx.room,
+            agent=agent,
+            room_input_options=RoomInputOptions(close_on_disconnect=False),
+        )
         await session.say(
             opening_message,
             allow_interruptions=False,
@@ -640,16 +669,18 @@ async def entrypoint(ctx: JobContext) -> None:
 
 
 def main() -> None:
-    settings = get_settings()
-    settings.configure_livekit_openai_env()
+    cli_args = set(sys.argv[1:])
+    worker_options: dict[str, Any] = {
+        "entrypoint_fnc": entrypoint,
+        "prewarm_fnc": prewarm,
+    }
 
-    agents.cli.run_app(
-        agents.WorkerOptions(
-            entrypoint_fnc=entrypoint,
-            prewarm_fnc=prewarm,
-            num_idle_processes=settings.placement_agent_idle_processes,
-        )
-    )
+    if "download-files" not in cli_args:
+        settings = get_settings()
+        settings.configure_livekit_openai_env()
+        worker_options["num_idle_processes"] = settings.placement_agent_idle_processes
+
+    agents.cli.run_app(agents.WorkerOptions(**worker_options))
 
 
 if __name__ == "__main__":

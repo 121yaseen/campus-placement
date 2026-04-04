@@ -24,15 +24,96 @@ class AzureInterviewIntentClassifier:
                 r"^(?:please\s+)?exit\b",
             ),
         ),
-        ("report_issue", (r"\bcan(?:not|'t) hear\b", r"\baudio issue\b", r"\bmic issue\b", r"\bnetwork issue\b")),
-        ("repeat_question", (r"^(?:please\s+)?repeat\b", r"^(?:please\s+)?say (?:that|it) again\b", r"^(?:please\s+)?pardon\b", r"^(?:please\s+)?come again\b")),
-        ("clarify_question", (r"^(?:please\s+)?clarify\b", r"^(?:please\s+)?what do you mean\b", r"^(?:please\s+)?explain the question\b", r"^(?:please\s+)?rephrase\b")),
-        ("skip", (r"^(?:please\s+)?skip\b", r"^(?:please\s+)?pass\b", r"^(?:please\s+)?next question\b")),
-        ("pause", (r"^(?:please\s+)?pause\b", r"^(?:please\s+)?hold on\b", r"^(?:please\s+)?one minute\b", r"^(?:please\s+)?give me a minute\b")),
-        ("resume", (r"^(?:please\s+)?resume\b", r"^(?:please\s+)?continue\b", r"^(?:please\s+)?go on\b", r"^(?:please\s+)?i am ready\b", r"^(?:please\s+)?let'?s continue\b")),
-        ("need_more_time", (r"^(?:please\s+)?more time\b", r"^(?:please\s+)?let me think\b", r"^(?:please\s+)?give me a moment\b", r"^(?:please\s+)?need a moment\b")),
+        (
+            "report_issue",
+            (
+                r"\bcan(?:not|'t) hear\b",
+                r"\baudio issue\b",
+                r"\bmic issue\b",
+                r"\bnetwork issue\b",
+                r"\bvoice is breaking\b",
+                r"\baudio is breaking\b",
+                r"\bvoice is cutting\b",
+                r"\baudio is cutting\b",
+                r"\byou are cutting out\b",
+                r"\byou are breaking up\b",
+                r"\bnot clear\b",
+                r"\bvoice is unclear\b",
+            ),
+        ),
+        (
+            "repeat_question",
+            (
+                r"\brepeat(?: the question| that| it)?\b",
+                r"\bsay (?:that|it) again\b",
+                r"\bask (?:that|it) again\b",
+                r"\bpardon\b",
+                r"\bcome again\b",
+            ),
+        ),
+        (
+            "clarify_question",
+            (
+                r"\bclarify\b",
+                r"\bwhat do you mean\b",
+                r"\bexplain the question\b",
+                r"\brephrase\b",
+                r"\bi do(?: not|n't) understand\b",
+                r"\bmake (?:it|that) simpler\b",
+                r"\bsimplify\b",
+            ),
+        ),
+        (
+            "skip",
+            (
+                r"\b(?:please\s+)?skip(?:\s+(?:this|the))?(?:\s+question)?\b",
+                r"\b(?:please\s+)?pass(?:\s+(?:this|the))?(?:\s+question)?\b",
+                r"\bnext question\b",
+                r"\banother question\b",
+                r"\bask something else\b",
+                r"\bmove to another (?:one|question)\b",
+                r"\blet'?s skip this(?: one)?\b",
+                r"\bcan we do another question\b",
+                r"\bmove (?:on|ahead)\b",
+                r"\bmove to the next question\b",
+                r"\bgo to the next question\b",
+                r"\bcan we move on\b",
+                r"\blet'?s move on\b",
+            ),
+        ),
+        (
+            "pause",
+            (
+                r"^(?:please\s+)?pause\b",
+                r"^(?:please\s+)?hold on\b",
+                r"^(?:please\s+)?one minute\b",
+                r"^(?:please\s+)?give me a minute\b",
+            ),
+        ),
+        (
+            "resume",
+            (
+                r"^(?:please\s+)?resume\b",
+                r"^(?:please\s+)?continue\b",
+                r"^(?:please\s+)?go on\b",
+                r"^(?:please\s+)?i am ready\b",
+                r"^(?:please\s+)?let'?s continue\b",
+            ),
+        ),
+        (
+            "need_more_time",
+            (
+                r"^(?:please\s+)?more time\b",
+                r"^(?:please\s+)?let me think\b",
+                r"^(?:please\s+)?give me a moment\b",
+                r"^(?:please\s+)?need a moment\b",
+                r"^(?:please\s+)?i need more time\b",
+                r"^(?:please\s+)?i need a moment\b",
+                r"^(?:please\s+)?just a moment\b",
+            ),
+        ),
     )
-    _MAX_CONTROL_WORDS = 12
+    _MAX_CONTROL_WORDS = 18
 
     def classify(self, text: str) -> IntentResult:
         text = text.strip()
@@ -42,13 +123,14 @@ class AzureInterviewIntentClassifier:
 
     @classmethod
     def _classify_heuristically(cls, text: str) -> IntentResult:
-        normalized = text.lower()
-        if len(normalized.split()) > cls._MAX_CONTROL_WORDS:
-            return IntentResult(intent="answer", confidence=0.4, source="heuristic")
+        normalized = " ".join(text.lower().split())
 
         for intent, patterns in cls._CONTROL_PATTERNS:
             if any(re.search(pattern, normalized) for pattern in patterns):
                 return IntentResult(intent=intent, confidence=0.72, source="heuristic")
+
+        if len(normalized.split()) > cls._MAX_CONTROL_WORDS:
+            return IntentResult(intent="answer", confidence=0.4, source="heuristic")
         return IntentResult(intent="answer", confidence=0.4, source="heuristic")
 
 
