@@ -46,6 +46,7 @@ class InterviewControllerState:
     follow_up_count: int = 0
     clarification_count: int = 0
     support_attempt_count: int = 0
+    short_answer_prompt_count: int = 0
     stagnation_count: int = 0
     paused: bool = False
     stopped_early: bool = False
@@ -53,6 +54,7 @@ class InterviewControllerState:
     presented_question_keys: list[str] = field(default_factory=list)
     capability_estimate: float = 0.5
     capability_samples: int = 0
+    pending_answer_fragments: list[str] = field(default_factory=list)
 
 
 class InterviewController:
@@ -228,6 +230,11 @@ class InterviewController:
                 ),
             )
 
+        prepared_text, hold_decision = self._prepare_answer_text(normalized)
+        if hold_decision is not None:
+            return hold_decision
+
+        normalized = prepared_text
         self._mark_evidence(normalized)
         if self.session_context.role_code == "english_assessment":
             self._update_english_capability(
@@ -236,6 +243,17 @@ class InterviewController:
                 is_low_confidence=is_low_confidence,
             )
         self.state.stagnation_count = 0
+
+        if self._should_expand_short_answer(normalized):
+            self.state.follow_up_count += 1
+            return ControllerDecision(
+                action="expand_current_answer",
+                instruction=(
+                    "The candidate gave a brief answer. Stay on the same question and ask for "
+                    "one or two more sentences or one concrete detail. Do not move to the next "
+                    "question yet."
+                ),
+            )
 
         if self._should_follow_up(normalized):
             self.state.follow_up_count += 1
@@ -273,6 +291,7 @@ class InterviewController:
             "follow_up_count": self.state.follow_up_count,
             "clarification_count": self.state.clarification_count,
             "support_attempt_count": self.state.support_attempt_count,
+            "short_answer_prompt_count": self.state.short_answer_prompt_count,
             "stagnation_count": self.state.stagnation_count,
             "paused": self.state.paused,
             "stopped_early": self.state.stopped_early,
@@ -281,16 +300,14 @@ class InterviewController:
             "capability_estimate": round(self.state.capability_estimate, 3),
             "capability_samples": self.state.capability_samples,
             "capability_level": self._english_capability_level(),
+            "pending_answer_fragments": list(self.state.pending_answer_fragments),
         }
 
     def _advance_to_next_question(self, lead_in: str) -> ControllerDecision:
         if self.session_context.role_code == "english_assessment":
             return self._advance_to_next_english_question(lead_in)
 
-        self.state.follow_up_count = 0
-        self.state.clarification_count = 0
-        self.state.support_attempt_count = 0
-        self.state.stagnation_count = 0
+        self._reset_question_state()
         if self.state.current_question_index < len(self.question_plan) - 1:
             self.state.current_question_index += 1
 
@@ -317,10 +334,7 @@ class InterviewController:
         )
 
     def _advance_to_next_english_question(self, lead_in: str) -> ControllerDecision:
-        self.state.follow_up_count = 0
-        self.state.clarification_count = 0
-        self.state.support_attempt_count = 0
-        self.state.stagnation_count = 0
+        self._reset_question_state()
 
         capability = self.state.capability_estimate
         asked_count = self.asked_question_count
@@ -418,6 +432,16 @@ class InterviewController:
         if word_count >= 28:
             return False
         return not any(marker in text.lower() for marker in detail_markers)
+
+    def _should_expand_short_answer(self, text: str) -> bool:
+        if (
+            self.state.follow_up_count >= 1
+            or self.state.stagnation_count > 0
+            or self._is_stuck_response(text)
+        ):
+            return False
+        word_count = len(text.split())
+        return 10 <= word_count < 18
 
     def _mark_evidence(self, text: str) -> None:
         if len(text.split()) < 8 or self._is_stuck_response(text):
@@ -644,3 +668,93 @@ class InterviewController:
             for item in self.session_context.dimensions
         ]
         return [item for item in fallback if item]
+
+    def _prepare_answer_text(
+        self,
+        text: str,
+    ) -> tuple[str, ControllerDecision | None]:
+        fragments = [*self.state.pending_answer_fragments, text]
+        combined = " ".join(fragment.strip() for fragment in fragments if fragment.strip()).strip()
+        combined_word_count = len(combined.split())
+        latest_word_count = len(text.split())
+
+        # Azure STT can emit several short final transcript chunks while the student is
+        # still answering. Hold the controller on the current question until there is
+        # enough combined content to evaluate as one answer.
+        if self._should_hold_for_more_answer(text, combined_word_count, latest_word_count):
+            self.state.pending_answer_fragments = fragments
+            self.state.short_answer_prompt_count += 1
+            self.state.stagnation_count = max(self.state.stagnation_count, 1)
+
+            if self.state.short_answer_prompt_count >= 2:
+                support_prompt = (
+                    self.current_question.support_prompt
+                    or "Ask the candidate to continue with one or two simple sentences."
+                )
+                return text, ControllerDecision(
+                    action="continue_current_answer",
+                    instruction=(
+                        "The candidate is still answering in short fragments. Do not move to "
+                        "the next question. Keep them on the same question, narrow the scope, "
+                        f"and give one short answer frame: {support_prompt}"
+                    ),
+                )
+
+            return text, ControllerDecision(
+                action="continue_current_answer",
+                instruction=(
+                    "The candidate seems to still be answering the current question in short "
+                    "fragments. Do not move to the next question. Briefly invite them to "
+                    "continue the same answer in one or two more sentences."
+                ),
+            )
+
+        self.state.pending_answer_fragments.clear()
+        self.state.short_answer_prompt_count = 0
+        return combined, None
+
+    def _should_hold_for_more_answer(
+        self,
+        latest_text: str,
+        combined_word_count: int,
+        latest_word_count: int,
+    ) -> bool:
+        if self._is_stuck_response(latest_text):
+            return False
+
+        normalized = latest_text.strip().lower()
+        if not normalized:
+            return True
+
+        incomplete_endings = {
+            "and",
+            "but",
+            "so",
+            "because",
+            "then",
+            "or",
+            "if",
+            "when",
+            "uh",
+            "um",
+            "yeah",
+        }
+        last_word = normalized.split()[-1]
+
+        if combined_word_count < 10:
+            return True
+        if latest_word_count <= 2:
+            return True
+        if latest_word_count <= 4 and last_word in incomplete_endings:
+            return True
+        if re.search(r"\b(i am|i'm|my name is|and i am|and)\.?$", normalized):
+            return True
+        return False
+
+    def _reset_question_state(self) -> None:
+        self.state.follow_up_count = 0
+        self.state.clarification_count = 0
+        self.state.support_attempt_count = 0
+        self.state.short_answer_prompt_count = 0
+        self.state.stagnation_count = 0
+        self.state.pending_answer_fragments.clear()
