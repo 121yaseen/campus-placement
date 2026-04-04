@@ -546,6 +546,25 @@ def main() -> int:
                 *secret_items,
             ],
         )
+        print("Updating Azure Container App registry credentials...")
+        run(
+            az_bin,
+            [
+                "containerapp",
+                "registry",
+                "set",
+                "--resource-group",
+                args.resource_group,
+                "--name",
+                args.app_name,
+                "--server",
+                login_server,
+                "--username",
+                username,
+                "--password",
+                password,
+            ],
+        )
         print("Updating Azure Container App image and env vars...")
         update_args = [
             "containerapp",
